@@ -6,26 +6,28 @@
   <title>Kolejki do specjalistów NFZ</title>
   <meta name="description" content="Sprawdź, gdzie najszybciej dostaniesz się do specjalisty na NFZ. Placówki posortowane od najkrótszej prognozy czasu oczekiwania, z adresem i telefonem.">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12152a" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#wyniki">Przejdź do wyników</a>
 
-  <header class="site-header">
-    <div class="wrap">
-      <h1>Kolejki do specjalistów NFZ</h1>
-      <p class="lead">Sprawdź, gdzie najszybciej dostaniesz się do lekarza na NFZ w swoim województwie.</p>
-    </div>
+  <header class="site-header wrap">
+    <h1>Kolejki do specjalistów NFZ</h1>
+    <p class="lead">Ta sama poradnia kilka kilometrów dalej może przyjąć Cię o kilka miesięcy wcześniej. Sprawdź, gdzie w Twoim województwie czeka się najkrócej, i zadzwoń do rejestracji.</p>
   </header>
 
   <main class="wrap">
     <aside class="notice" aria-label="Ważne informacje o danych">
-      <strong>To prognoza, nie rezerwacja.</strong>
-      Pokazujemy przewidywany czas oczekiwania wyliczony przez NFZ na podstawie danych od placówek,
-      które aktualizują je mniej więcej raz w tygodniu. <strong>Zawsze potwierdź termin telefonicznie.</strong>
-      Strona nie jest serwisem NFZ.
+      <p class="notice-stamp">To prognoza, nie rezerwacja. Zawsze potwierdź termin telefonicznie.</p>
+      <p>
+        Czas oczekiwania wylicza NFZ na podstawie danych od placówek, które aktualizują je
+        mniej więcej raz w tygodniu. Strona nie jest serwisem NFZ.
+      </p>
     </aside>
 
     <form id="szukaj" class="search" autocomplete="off" novalidate>
@@ -73,6 +75,13 @@
 
     <section id="wyniki" class="results" aria-labelledby="wyniki-naglowek">
       <h2 id="wyniki-naglowek" class="visually-hidden">Wyniki</h2>
+      <figure id="rozklad" class="spread" hidden>
+        <figcaption id="rozklad-opis" class="spread-caption"></figcaption>
+        <div class="spread-plot" aria-hidden="true">
+          <div id="rozklad-kropki" class="spread-dots"></div>
+          <div id="rozklad-os" class="spread-axis"></div>
+        </div>
+      </figure>
       <div class="results-bar">
         <p id="status" class="status" role="status" aria-live="polite">Wczytywanie...</p>
         <div class="view-switch" role="group" aria-label="Sposób wyświetlania wyników">
@@ -82,7 +91,7 @@
       </div>
       <div id="mapa" class="map" hidden></div>
       <p id="mapa-info" class="map-info" hidden></p>
-      <ol id="lista" class="cards"></ol>
+      <ol id="lista" class="rows"></ol>
       <button id="wiecej" type="button" class="more" hidden>Pokaż więcej</button>
     </section>
   </main>

@@ -91,6 +91,102 @@ export function titleCase(name) {
     .join(" ");
 }
 
+// Skróty, które w nazwach z NFZ zostają wielkimi literami
+const KEEP_UPPER = new Set([
+  "aos", "eeg", "ekg", "emg", "hiv", "ii", "iii", "iv", "ktg", "nfz", "nzoz", "oiom",
+  "poz", "rtg", "sor", "sp", "spzoz", "tk", "usg", "vi", "vii", "zol", "zoz",
+]);
+
+// Skróty bez samogłosek, które nie są akronimami ("UL.", "NR", "ŚW.")
+const PLAIN_ABBREVIATIONS = new Set(["nr", "ul", "pl", "św", "gen", "płk", "ks", "pr"]);
+
+/** Czy słowo (małymi literami) to akronim: znany skrót albo same spółgłoski, np. "pck". */
+function isAcronym(word) {
+  const letters = word.replace(/[^\p{L}]/gu, "");
+  if (!letters || PLAIN_ABBREVIATIONS.has(letters)) return false;
+  return KEEP_UPPER.has(letters) || (letters.length >= 2 && !/[aeiouyąęó]/.test(letters));
+}
+
+const capitalize = (word) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** "PORADNIA CHIRURGII URAZOWO-ORTOPEDYCZNEJ" -> "Poradnia chirurgii urazowo-ortopedycznej". */
+export function sentenceCase(text) {
+  const words = String(text ?? "").toLowerCase().split(" ");
+  return words
+    .map((word, i) => {
+      if (isAcronym(word)) return word.toUpperCase();
+      if (i === 0) return capitalize(word);
+      // nazwa w nawiasie lub cudzysłowie to zwykle nazwa własna: "(fredry)" -> "(Fredry)"
+      return word.replace(/^([("„]+)(\p{L})/u, (_, mark, letter) => mark + letter.toUpperCase());
+    })
+    .join(" ");
+}
+
+const ADDRESS_LOWERCASE = new Set(["nr", "im.", "i", "w", "z", "nad", "pod", "na", "przy"]);
+
+/** "UL. JANA PAWŁA II 10" -> "Ul. Jana Pawła II 10", "PCK 1" -> "PCK 1". */
+export function addressCase(text) {
+  return String(text ?? "")
+    .toLowerCase()
+    .split(" ")
+    .map((word, i) => {
+      if (isAcronym(word)) return word.toUpperCase();
+      if (i > 0 && ADDRESS_LOWERCASE.has(word)) return word;
+      // "1000-lecia": po liczbie zostaje mała litera
+      return word
+        .split("-")
+        .map((part, j, parts) => (j > 0 && /\d$/.test(parts[j - 1]) ? part : capitalize(part)))
+        .join("-");
+    })
+    .join(" ");
+}
+
+// Podziałka osi czasu oczekiwania (dni, etykieta)
+export const WAIT_TICKS = [
+  [7, "1 tydz."],
+  [30, "1 mies."],
+  [90, "3 mies."],
+  [180, "6 mies."],
+  [365, "1 rok"],
+  [730, "2 lata"],
+  [1095, "3 lata"],
+  [1825, "5 lat"],
+];
+
+/** Koniec osi: najbliższa pełna podziałka (co najmniej 3 miesiące) obejmująca najdłuższą prognozę. */
+export function waitDomain(maxDays) {
+  const tick = WAIT_TICKS.find(([days]) => days >= 90 && days >= maxDays);
+  return tick ? tick[0] : Math.max(1, maxDays);
+}
+
+/**
+ * Położenie na osi (0-1) w skali pierwiastkowej: krótkie kolejki, które najbardziej
+ * interesują pacjenta, dostają więcej miejsca niż różnica między rokiem a dwoma latami.
+ */
+export function waitPosition(days, domain) {
+  if (days == null || domain <= 0) return 0;
+  return Math.min(1, Math.sqrt(Math.max(0, days) / domain));
+}
+
+/** Podziałki mieszczące się na osi, bez etykiet stłoczonych bliżej niż `minGap`. */
+export function axisTicks(domain, minGap = 0.1) {
+  const ticks = [];
+  for (const [days, label] of [...WAIT_TICKS].reverse()) {
+    if (days > domain) continue;
+    const at = waitPosition(days, domain);
+    const previous = ticks.at(-1);
+    if (at >= minGap && (!previous || previous.at - at >= minGap)) ticks.push({ days, label, at });
+  }
+  return ticks.reverse();
+}
+
+/** Mediana posortowanej rosnąco tablicy liczb. */
+export function median(sorted) {
+  if (!sorted.length) return null;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
 /** Polska odmiana: plural(5, ["placówka", "placówki", "placówek"]) -> "placówek". */
 export function plural(n, [one, few, many]) {
   if (n === 1) return one;

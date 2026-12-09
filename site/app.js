@@ -2,14 +2,20 @@
 // Dane pochodzą z plików data/<woj>-<przypadek>.json generowanych przez nfz_terminy.export.
 
 import {
+  addressCase,
+  axisTicks,
   decodeRows,
   inPoland,
   fold,
   mapHref,
+  median,
   plural,
   rankBenefits,
+  sentenceCase,
   telHref,
   titleCase,
+  waitDomain,
+  waitPosition,
   websiteHref,
 } from "./logic.js";
 
@@ -17,6 +23,8 @@ const DATA_DIR = "data";
 const PAGE_SIZE = 30;
 const STORAGE_KEY = "nfz-terminy:woj";
 const APPROX_LOCATION_BIT = 64; // położenie przybliżone (środek ulicy) - nfz_terminy/export.py
+const SPREAD_BINS = 48; // liczba kolumn wykresu rozrzutu prognoz
+const SPREAD_MAX_DOTS = 16; // powyżej tylu placówek w kolumnie kropki zastępuje słupek
 
 // Leaflet ładowany dopiero przy pierwszym otwarciu mapy (wersje przypięte)
 const LEAFLET = {
@@ -55,6 +63,10 @@ const ui = {
   map: $("mapa"),
   mapInfo: $("mapa-info"),
   viewButtons: document.querySelectorAll(".view-switch button"),
+  spread: $("rozklad"),
+  spreadDots: $("rozklad-kropki"),
+  spreadAxis: $("rozklad-os"),
+  spreadCaption: $("rozklad-opis"),
 };
 
 const state = {
@@ -204,7 +216,7 @@ function openSuggestions() {
     el(
       "li",
       { id: `opcja-${i}`, role: "option", "aria-selected": "false", "data-index": i },
-      el("span", {}, b.name),
+      el("span", {}, sentenceCase(b.name)),
       el("span", { class: "count" }, `${b.count} ${plural(b.count, ["placówka", "placówki", "placówek"])}`),
     ),
   );
@@ -238,7 +250,7 @@ function chooseBenefit(name) {
   state.benefit = name;
   state.city = "";
   state.shown = PAGE_SIZE;
-  ui.benefit.value = name;
+  ui.benefit.value = sentenceCase(name);
   closeSuggestions();
   renderCities();
   render();
@@ -309,8 +321,8 @@ function renderPopup(row) {
     { class: "popup" },
     el("p", { class: "pcus" }, row.pcus),
     el("p", {}, el("strong", {}, row.provider ?? "Placówka")),
-    row.place && el("p", { class: "muted" }, row.place),
-    el("p", {}, [row.address, row.locality && titleCase(row.locality)].filter(Boolean).join(", ")),
+    row.place && el("p", { class: "muted" }, sentenceCase(row.place)),
+    el("p", {}, placeAddress(row)),
     tel && el("p", {}, el("a", { href: tel }, row.phone)),
     (row.flags & APPROX_LOCATION_BIT) !== 0 &&
       el("p", { class: "muted" }, "Położenie przybliżone (ulica, bez numeru budynku)."),
@@ -413,46 +425,117 @@ function waitClass(days) {
   return "slow";
 }
 
-function renderCard(row) {
+function placeAddress(row) {
+  return [row.address && addressCase(row.address), row.locality && titleCase(row.locality)]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** Wykres rozrzutu: każda kropka to placówka, położona na osi według prognozy w dniach. */
+function renderSpread(rows, domain) {
+  const days = rows.map((row) => row.days).filter((d) => d != null).sort((a, b) => a - b);
+  if (days.length < 2) {
+    ui.spread.hidden = true;
+    return;
+  }
+  const bins = new Array(SPREAD_BINS).fill(null).map(() => []);
+  for (const d of days) {
+    const i = Math.min(SPREAD_BINS - 1, Math.floor(waitPosition(d, domain) * SPREAD_BINS));
+    bins[i].push(d);
+  }
+  const tallest = Math.max(...bins.map((bin) => bin.length));
+  const asBars = tallest > SPREAD_MAX_DOTS;
+  ui.spreadDots.classList.toggle("bars", asBars);
+  ui.spreadDots.style.setProperty("--rows", String(Math.min(tallest, SPREAD_MAX_DOTS)));
+  ui.spreadDots.replaceChildren(
+    ...bins.map((bin) => {
+      const column = el("div", { class: "spread-col" });
+      if (!bin.length) return column;
+      if (asBars) {
+        const bar = el("span", { class: `bar ${waitClass(bin[0])}` });
+        bar.style.height = `${Math.max(6, (bin.length / tallest) * 100)}%`;
+        column.append(bar);
+      } else {
+        column.append(...bin.map((d) => el("span", { class: `dot ${waitClass(d)}` })));
+      }
+      return column;
+    }),
+  );
+  ui.spreadAxis.replaceChildren(
+    ...axisTicks(domain).map((tick, i) => {
+      const edge = tick.at > 0.92 ? " end" : i === 0 ? " first" : "";
+      const label = el("span", { class: `tick${edge}` }, tick.label);
+      label.style.left = `${tick.at * 100}%`;
+      return label;
+    }),
+  );
+
+  const best = days[0];
+  const worst = days.at(-1);
+  const half = median(days);
+  const unit = (n) => `${n} ${plural(n, ["dzień", "dni", "dni"])}`;
+  const caption = [
+    el("strong", {}, `Najkrócej: ${unit(best)}.`),
+    ` Połowa placówek ma prognozę do ${unit(half)}, najdłużej czeka się ${unit(worst)}.`,
+    asBars
+      ? " Wysokość słupka to liczba placówek z podobną prognozą."
+      : " Każda kropka to jedna placówka.",
+  ];
+  ui.spreadCaption.replaceChildren(...caption);
+  ui.spread.hidden = false;
+}
+
+function renderRow(row, domain) {
   const approx =
     row.days != null && !/^\d+ (dni|dzień)$/.test(row.pcus) ? `ok. ${row.days} dni` : null;
   const tel = row.phone ? telHref(row.phone) : null;
   const website = websiteHref(row.website);
-  const badges = FILTERS.filter((f) => row.flags & f.bit).map((f) => el("li", {}, f.badge));
+  const amenities = FILTERS.filter((f) => row.flags & f.bit).map((f) => f.badge);
   const meta = [
-    row.asOf ? `prognoza z ${formatDate(row.asOf)}` : null,
-    row.awaiting != null ? `w kolejce: ${row.awaiting} ${plural(row.awaiting, ["osoba", "osoby", "osób"])}` : null,
+    row.asOf ? `Prognoza z ${formatDate(row.asOf)}.` : null,
+    row.awaiting != null
+      ? `W kolejce: ${row.awaiting} ${plural(row.awaiting, ["osoba", "osoby", "osób"])}.`
+      : null,
   ].filter(Boolean);
+
+  const ruler = el("span", { class: "ruler", "aria-hidden": "true" }, el("span", { class: "ruler-fill" }));
+  if (row.days != null) {
+    ruler.style.setProperty("--at", String(Math.max(0.02, waitPosition(row.days, domain))));
+  }
 
   return el(
     "li",
-    { class: "card" },
+    { class: "row" },
     el(
       "div",
       { class: `wait ${waitClass(row.days)}` },
       el("span", { class: "pcus" }, row.pcus),
       approx && el("span", { class: "approx" }, approx),
+      row.days != null && ruler,
     ),
     el(
       "div",
       { class: "body" },
       el("h3", {}, row.provider ?? "Placówka"),
-      row.place && el("p", { class: "place" }, row.place),
+      row.place && el("p", { class: "place" }, sentenceCase(row.place)),
       el(
         "p",
         { class: "address" },
-        [row.address, row.locality && titleCase(row.locality)].filter(Boolean).join(", "),
-        " · ",
-        el("a", { href: mapHref(row), target: "_blank", rel: "noopener" }, "mapa"),
+        placeAddress(row),
+        " ",
+        el("a", { href: mapHref(row), target: "_blank", rel: "noopener" }, "Pokaż na mapie"),
       ),
       el(
         "p",
         { class: "contact" },
-        tel ? el("a", { class: "phone", href: tel }, row.phone) : row.phone && el("span", { class: "phone" }, row.phone),
-        website && el("a", { href: website, target: "_blank", rel: "noopener nofollow" }, "strona placówki"),
+        tel
+          ? el("a", { class: "call", href: tel }, el("span", { class: "call-verb" }, "Zadzwoń "), row.phone)
+          : row.phone && el("span", { class: "call" }, row.phone),
+        website && el("a", { href: website, target: "_blank", rel: "noopener nofollow" }, "Strona placówki"),
       ),
-      badges.length > 0 && el("ul", { class: "badges", "aria-label": "Udogodnienia" }, ...badges),
-      meta.length > 0 && el("p", { class: "meta" }, meta.join(" · ")),
+      amenities.length > 0 &&
+        el("p", { class: "amenities" }, `Udogodnienia: ${amenities.join(", ")}.`),
+      meta.length > 0 && el("p", { class: "meta" }, meta.join(" ")),
     ),
   );
 }
@@ -469,6 +552,7 @@ function render() {
   ui.more.hidden = true;
   ui.map.hidden = true;
   ui.mapInfo.hidden = true;
+  ui.spread.hidden = true;
   ui.list.hidden = false;
 
   if (!state.province) {
@@ -482,13 +566,15 @@ function render() {
     ui.list.replaceChildren();
     setStatus(
       state.benefit
-        ? `Nie ma danych dla „${state.benefit}” w tym województwie.`
+        ? `Nie ma danych dla „${sentenceCase(state.benefit)}” w tym województwie.`
         : "Wpisz specjalistę i wybierz go z listy podpowiedzi.",
     );
     return;
   }
 
   const rows = matchingRows();
+  const domain = waitDomain(Math.max(0, ...rows.map((row) => row.days ?? 0)));
+  renderSpread(rows, domain);
   if (state.view === "mapa" && rows.length) {
     ui.list.hidden = true;
     ui.list.replaceChildren();
@@ -496,7 +582,7 @@ function render() {
     renderMap(rows);
   } else {
     const shown = rows.slice(0, state.shown);
-    ui.list.replaceChildren(...shown.map(renderCard));
+    ui.list.replaceChildren(...shown.map((row) => renderRow(row, domain)));
     ui.more.hidden = rows.length <= shown.length;
   }
 
@@ -506,10 +592,12 @@ function render() {
   }
   const parts = [
     el("strong", {}, `${rows.length} ${plural(rows.length, ["placówka", "placówki", "placówek"])}`),
-    ` od najkrótszej prognozy · ${state.urgent ? "skierowanie pilne" : "skierowanie stabilne"}`,
+    `, od najkrótszej prognozy, skierowanie ${state.urgent ? "pilne" : "stabilne"}.`,
   ];
   if (benefit.missing && !state.city && state.filters.size === 0) {
-    parts.push(` · ${benefit.missing} bez prognozy (pominięte)`);
+    parts.push(
+      ` Pominięto ${benefit.missing} ${plural(benefit.missing, ["placówkę", "placówki", "placówek"])} bez prognozy.`,
+    );
   }
   setStatus(...parts);
 }
@@ -645,7 +733,7 @@ async function init() {
 
   ui.province.value = state.province;
   document.getElementById(state.urgent ? "przypadek-2" : "przypadek-1").checked = true;
-  ui.benefit.value = state.benefit;
+  ui.benefit.value = state.benefit ? sentenceCase(state.benefit) : "";
   renderFilters();
   bindEvents();
   await reloadDataset();

@@ -115,3 +115,37 @@ test("inPoland odrzuca punkty spoza Polski i zamienione współrzędne", async (
   assert.equal(inPoland(18.91, 50.35), false); // zamienione przez NFZ
   assert.equal(inPoland(null, 19), false);
 });
+
+test("sentenceCase zostawia skróty wielkimi literami", async () => {
+  const { sentenceCase } = await import("../logic.js");
+  assert.equal(sentenceCase("PORADNIA CHIRURGII URAZOWO-ORTOPEDYCZNEJ"), "Poradnia chirurgii urazowo-ortopedycznej");
+  assert.equal(sentenceCase("PRACOWNIA USG NR 2"), "Pracownia USG nr 2");
+  assert.equal(sentenceCase("PORADNIA ORTOPEDYCZNA (FREDRY)"), "Poradnia ortopedyczna (Fredry)");
+  assert.equal(sentenceCase(null), "");
+});
+
+test("addressCase dla ulic", async () => {
+  const { addressCase } = await import("../logic.js");
+  assert.equal(addressCase("UL. JANA PAWŁA II 10"), "Ul. Jana Pawła II 10");
+  assert.equal(addressCase("PCK 1"), "PCK 1");
+  assert.equal(addressCase("BYŁYCH WIĘŹNIÓW POLITYCZNYCH 3"), "Byłych Więźniów Politycznych 3");
+  assert.equal(addressCase("AL. ŚW. JANA 5"), "Al. Św. Jana 5");
+  assert.equal(addressCase("OS. 1000-LECIA 7"), "Os. 1000-lecia 7");
+});
+
+test("oś czasu oczekiwania: koniec osi, skala pierwiastkowa, podziałki", async () => {
+  const { axisTicks, median, waitDomain, waitPosition } = await import("../logic.js");
+  assert.equal(waitDomain(12), 90);
+  assert.equal(waitDomain(200), 365);
+  assert.equal(waitDomain(5000), 5000);
+  assert.equal(waitPosition(90, 360), 0.5);
+  assert.equal(waitPosition(9999, 365), 1);
+  assert.equal(waitPosition(null, 365), 0);
+  const labels = axisTicks(365).map((t) => t.label);
+  assert.deepEqual(labels, ["1 tydz.", "1 mies.", "3 mies.", "6 mies.", "1 rok"]);
+  const ticks = axisTicks(1825);
+  assert.ok(ticks.every((t, i) => i === 0 || t.at - ticks[i - 1].at >= 0.1));
+  assert.equal(median([1, 3, 10]), 3);
+  assert.equal(median([1, 3, 10, 20]), 7);
+  assert.equal(median([]), null);
+});
