@@ -7,7 +7,7 @@ name: Strona WWW
 
 on:
   schedule:
-    - cron: "15 1 * * *" # codziennie ok. 2:15-3:15 czasu polskiego
+    - cron: "15 1 */2 * *" # co drugi dzien (nieparzyste dni miesiaca) ok. 2:15-3:15 czasu polskiego
   workflow_dispatch:
     inputs:
       pobierz_dane:
