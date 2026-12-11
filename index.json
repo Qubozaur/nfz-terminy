@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "generated": "2026-12-11T16:28:33+00:00",
+  "source": "https://apinfz.nfz.gov.pl/app-itl-api-pcus",
+  "generator": "nfz-terminy 0.1.0",
+  "provinces": {
+    "01": "dolnośląskie",
+    "02": "kujawsko-pomorskie",
+    "03": "lubelskie",
+    "04": "lubuskie",
+    "05": "łódzkie",
+    "06": "małopolskie",
+    "07": "mazowieckie",
+    "08": "opolskie",
+    "09": "podkarpackie",
+    "10": "podlaskie",
+    "11": "pomorskie",
+    "12": "śląskie",
+    "13": "świętokrzyskie",
+    "14": "warmińsko-mazurskie",
+    "15": "wielkopolskie",
+    "16": "zachodniopomorskie"
+  },
+  "files": {
+    "01-1": {
+      "rows": 5249,
+      "benefits": 373,
+      "located": 5157
+    },
+    "01-2": {
+      "rows": 5249,
+      "benefits": 373,
+      "located": 5157
+    },
+    "02-1": {
+      "rows": 3782,
+      "benefits": 349,
+      "located": 3579
+    },
+    "02-2": {
+      "rows": 3782,
+      "benefits": 349,
+      "located": 3579
+    },
+    "03-1": {
+      "rows": 4650,
+      "benefits": 360,
+      "located": 4527
+    },
+    "03-2": {
+      "rows": 4650,
+      "benefits": 360,
+      "located": 4527
+    },
+    "04-1": {
+      "rows": 1696,
+      "benefits": 279,
+      "located": 1656
+    },
+    "04-2": {
+      "rows": 1696,
+      "benefits": 279,
+      "located": 1656
+    },
+    "05-1": {
+      "rows": 4995,
+      "benefits": 377,
+      "located": 4995
+    },
+    "05-2": {
+      "rows": 4995,
+      "benefits": 377,
+      "located": 4995
+    },
+    "06-1": {
+      "rows": 5657,
+      "benefits": 383,
+      "located": 5519
+    },
+    "06-2": {
+      "rows": 5657,
+      "benefits": 383,
+      "located": 5519
+    },
+    "07-1": {
+      "rows": 9640,
+      "benefits": 414,
+      "located": 9339
+    },
+    "07-2": {
+      "rows": 9640,
+      "benefits": 414,
+      "located": 9339
+    },
+    "08-1": {
+      "rows": 1607,
+      "benefits": 270,
+      "located": 1581
+    },
+    "08-2": {
+      "rows": 1607,
+      "benefits": 270,
+      "located": 1581
+    },
+    "09-1": {
+      "rows": 4623,
+      "benefits": 321,
+      "located": 4323
+    },
+    "09-2": {
+      "rows": 4623,
+      "benefits": 321,
+      "located": 4323
+    },
+    "10-1": {
+      "rows": 2400,
+      "benefits": 339,
+      "located": 2318
+    },
+    "10-2": {
+      "rows": 2400,
+      "benefits": 339,
+      "located": 2318
+    },
+    "11-1": {
+      "rows": 3444,
+      "benefits": 363,
+      "located": 3396
+    },
+    "11-2": {
+      "rows": 3444,
+      "benefits": 363,
+      "located": 3396
+    },
+    "12-1": {
+      "rows": 7967,
+      "benefits": 394,
+      "located": 7831
+    },
+    "12-2": {
+      "rows": 7967,
+      "benefits": 394,
+      "located": 7831
+    },
+    "13-1": {
+      "rows": 2451,
+      "benefits": 294,
+      "located": 2344
+    },
+    "13-2": {
+      "rows": 2451,
+      "benefits": 294,
+      "located": 2344
+    },
+    "14-1": {
+      "rows": 2519,
+      "benefits": 300,
+      "located": 2450
+    },
+    "14-2": {
+      "rows": 2519,
+      "benefits": 300,
+      "located": 2450
+    },
+    "15-1": {
+      "rows": 5811,
+      "benefits": 381,
+      "located": 5560
+    },
+    "15-2": {
+      "rows": 5811,
+      "benefits": 381,
+      "located": 5560
+    },
+    "16-1": {
+      "rows": 2732,
+      "benefits": 293,
+      "located": 2664
+    },
+    "16-2": {
+      "rows": 2732,
+      "benefits": 293,
+      "located": 2664
+    }
+  }
+}
